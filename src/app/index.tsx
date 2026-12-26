@@ -43,6 +43,7 @@ import './matrix.css'
 import './forms.css'
 import './sections.css'
 import './mobile.css'
+import './exchange.css'
 
 interface Current {
   project: Project
@@ -319,8 +320,8 @@ function App({ initial }: { initial: Project }) {
       '查找未匹配文件，调整归属或恢复已忽略的版本。',
     ),
     requests: t(
-      'One message per owner. Review and copy it to share. Nothing is sent automatically.',
-      '按负责人整理需要补充的材料。请核对后自行复制发送。',
+      'Copy a message or send an offline form. Import the reply ZIP here to review its files.',
+      '按负责人复制文案或生成离线补件单。收到回传 ZIP 后，在这里核对并归位。',
     ),
     rules: t(
       'Specify the files, formats and dimensions each row needs.',
@@ -352,6 +353,7 @@ function App({ initial }: { initial: Project }) {
     start,
     change,
     saved: () => setDirty(false),
+    markUnsaved: () => setDirty(true),
     decide,
     undo,
     redo,

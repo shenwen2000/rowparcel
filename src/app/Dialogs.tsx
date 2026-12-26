@@ -14,6 +14,7 @@ import { archiveLimit } from '../io/files.ts'
 import { backup, backupLimit, restore, serialize } from '../project.ts'
 import { ListImport, AddFiles } from './Import.tsx'
 import { Assignment, Preview } from './Files.tsx'
+import { RequestDialog, ReplyDialog } from './Exchange.tsx'
 import { Modal, type Popup, useDesk } from './desk.tsx'
 import { bytesLabel, download } from './helpers.ts'
 
@@ -33,9 +34,13 @@ export function Dialogs({ popup, sample }: { popup: Popup; sample: () => void })
         throw new Error(t('Project exceeds 256 MiB.', '项目超过 256 MiB。'))
       const p = await restore(new Uint8Array(await f.arrayBuffer()), options)
       options.signal?.throwIfAborted()
-      start(p, false, true)
+      start({ ...p, batchId: p.batchId ?? crypto.randomUUID() }, false, true)
     })
   switch (popup.kind) {
+    case 'sheet':
+      return <RequestDialog needs={popup.needs} />
+    case 'reply':
+      return <ReplyDialog reply={popup.reply} />
     case 'new':
     case 'list':
       return <ListImport replace={popup.kind === 'list'} />
@@ -124,8 +129,8 @@ export function Dialogs({ popup, sample }: { popup: Popup; sample: () => void })
               <span>
                 <strong>{t('Project only', '仅保存项目')} · JSON</strong>
                 {t(
-                  'List, rules, file references and decisions. Reattach the original folder to continue.',
-                  '保存清单、规则、文件标识和手动选择。下次需重新选择原始文件夹。',
+                  'List, rules, file references and decisions. Keep the source folder and any reply ZIPs to reattach later.',
+                  '保存清单、规则、文件标识和手动选择。请保留原始文件夹及回传 ZIP，重开时需重新添加。',
                 )}
               </span>
               <Download />

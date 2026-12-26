@@ -16,12 +16,16 @@ import {
 } from 'lucide-react'
 import type { Asset, Audit, Decision, Language, Match, Row, Status, Target } from '../model.ts'
 import type { Project } from '../project.ts'
+import type { ReviewedReply } from '../exchange/receive.ts'
+import type { Need } from '../exchange/sheets.ts'
 import type { Material, ScanOptions, Source } from '../io/files.ts'
 import { imageType } from '../io/inspect.ts'
 import { statusText, type Translate } from './helpers.ts'
 
 export type View = 'review' | 'files' | 'requests' | 'rules' | 'delivery'
 export type Popup =
+  | { kind: 'sheet'; needs: Need[] }
+  | { kind: 'reply'; reply: ReviewedReply }
   | { kind: 'new' | 'save' | 'load' | 'help' | 'rename' | 'list' | 'replace' }
   | { kind: 'add'; sources?: Source[]; target?: Target }
   | { kind: 'assign'; assetId?: string; target?: Target }
@@ -47,6 +51,7 @@ export interface Desk {
   start: (project: Project, demo?: boolean, saved?: boolean) => void
   change: (project: Project, label: string, reset?: boolean) => void
   saved: () => void
+  markUnsaved: () => void
   decide: (edits: Decision[], reset?: string[], label?: string) => void
   undo: (() => void) | null
   redo: (() => void) | null

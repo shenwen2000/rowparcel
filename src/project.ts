@@ -22,6 +22,8 @@ export interface Snapshot {
 
 export interface Project {
   title: string
+  /** Kept locally to associate replies with this batch. Absent from pre-0.2 saves. */
+  batchId?: string
   recipe: Recipe
   entries: Entry[]
   decisions: Decision[]
@@ -93,6 +95,7 @@ export function serialize(project: Project, result = evaluate(project)) {
     {
       kind: 'rowparcel',
       version: 1,
+      batchId: project.batchId,
       title,
       recipe,
       entries,
@@ -134,6 +137,14 @@ export function deserialize(text: string): Project {
     data.title.length > 120
   ) {
     throw new Error('Expected a RowParcel project (version 1).')
+  }
+  const batchId = data.batchId
+  if (
+    batchId !== undefined &&
+    (typeof batchId !== 'string' ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(batchId))
+  ) {
+    throw new Error('Invalid batch ID in saved project.')
   }
   const entries = checkEntries(data.entries)
   const recipe = checkRecipe(data.recipe)
@@ -183,6 +194,7 @@ export function deserialize(text: string): Project {
   })
   return {
     title: data.title.trim(),
+    batchId,
     recipe,
     entries,
     decisions,

@@ -222,7 +222,7 @@ export async function run(args: string[]) {
     return 0
   }
   if (o.version) {
-    console.log('0.1.0')
+    console.log('0.2.0')
     return 0
   }
   if (o.lang !== 'zh' && o.lang !== 'en') throw new Error('Use --lang en or --lang zh.')

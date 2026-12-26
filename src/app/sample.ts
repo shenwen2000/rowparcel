@@ -62,6 +62,11 @@ async function picture(i: number, variant: Parameters<typeof illustration>[1], s
   )
 }
 
+/** A separate photo for the offline two-person walkthrough. Uses no project files. */
+export function practicePhoto() {
+  return picture(4, 'alternate', 1200)
+}
+
 /** A real one-page, ASCII-only PDF for each fictional product. */
 export function sheet(id: string, name: string, rev = 1) {
   const content = `0.08 0.29 0.24 rg 0 710 612 82 re f
@@ -121,6 +126,7 @@ export async function sampleProject(lang: Language): Promise<Project> {
   return translateSample(
     {
       title: '',
+      batchId: crypto.randomUUID(),
       entries: list,
       recipe: template('catalog', lang),
       decisions: [],

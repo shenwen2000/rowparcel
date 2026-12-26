@@ -3,3 +3,4 @@ declare module '*.svg' {
   export default url
 }
 declare module '*.css'
+declare const __REQUEST_TEMPLATE__: string

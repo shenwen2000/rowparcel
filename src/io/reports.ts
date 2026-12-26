@@ -269,36 +269,63 @@ function inline(value: string): string {
   return value.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()
 }
 
-/** Keep reminders copyable without disclosing source directories or other owners' details. */
-export function reminders(audit: Audit, lang: Language): { owner: string; text: string }[] {
+/** Bind to rawOwner. The display name can be identical for unrelated suppliers. */
+export function followUpGroups(
+  audit: Audit,
+  lang: Language,
+): { owner: string; rawOwner: string; text: string }[] {
   const zh = lang === 'zh'
   const groups = new Map<string, string[]>()
+  const pending = zh
+    ? '我们正在内部核对文件归属，待确认的文件暂时无需补交。'
+    : 'We’re checking file assignments internally. No need to resend files under review.'
   for (const { entry, cells, status } of audit.rows) {
     if (status === 'ready') continue
     const lines: string[] = []
     for (const cell of cells) {
       if (cell.status === 'ready') continue
       for (const task of tasks(cell, lang)) {
-        const names = task.files.map((file) => inline(file.asset.path.split(/[\\/]/).pop()!))
+        const label = inline(cell.rule.name)
+        // Candidate names can contain another supplier's ID or other private details.
+        // Even the basename stays in the internal reports until assignment is resolved.
+        if (task.kind === 'ambiguous') {
+          lines.push(`  - ${label} — ${pending}`)
+          continue
+        }
+        const names = task.files
+          .filter(
+            (file) =>
+              (file.source === 'auto' || file.source === 'manual') &&
+              file.targets.length === 1 &&
+              file.targets[0].entryId === entry.id &&
+              file.targets[0].ruleId === cell.rule.id,
+          )
+          .map((file) => inline(file.asset.path.split(/[\\/]/).pop()!))
         const list = names.length ? ' · ' + names.join(zh ? '、' : ', ') : ''
-        lines.push(`  - ${inline(cell.rule.name)} — ${inline(task.detail)}${list}`)
+        lines.push(`  - ${label} — ${inline(task.detail)}${list}`)
       }
     }
     if (!lines.length) continue
-    const owner = inline(entry.owner)
-    const items = groups.get(owner) ?? []
+    const items = groups.get(entry.owner) ?? []
     const label = [inline(entry.id), inline(entry.name)].filter(Boolean).join(' · ')
     items.push('• ' + label + '\n' + lines.join('\n'))
-    groups.set(owner, items)
+    groups.set(entry.owner, items)
   }
-  return Array.from(groups, ([owner, items]) => {
+  return Array.from(groups, ([rawOwner, items]) => {
+    const owner = inline(rawOwner)
     const start = zh
       ? (owner ? owner + '，' : '') + '你好！麻烦帮忙核对以下文件。'
       : (owner ? 'Hi ' + owner : 'Hello') + ', could you help with these files?'
     const thanks = zh ? '谢谢！' : 'Thank you!'
     return {
       owner: owner || (zh ? '未指定负责人' : 'Unassigned'),
+      rawOwner,
       text: [start, items.join('\n'), thanks].join('\n\n'),
     }
   })
+}
+
+/** Copyable messages exclude the raw identity used to route owner-specific requests. */
+export function reminders(audit: Audit, lang: Language): { owner: string; text: string }[] {
+  return followUpGroups(audit, lang).map(({ owner, text }) => ({ owner, text }))
 }

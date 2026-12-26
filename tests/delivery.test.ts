@@ -300,8 +300,10 @@ test('issue reports and owner-specific reminders cover missing, ambiguous, exces
   assert.match(notes[0].text, /C03.*\n.*分辨率不足.*C03_cover.jpg/)
   assert.doesNotMatch(notes[0].text, /private|D04|A01|unknown|ignored/)
   assert.match(notes[1].text, /D04_doc_1.pdf.*D04_doc_2.pdf/)
-  assert.match(notes[2].text, /E05.*\n.*twin_cover.png/)
-  assert.doesNotMatch(notes[2].text, /Alex|F06/)
+  assert.match(notes[2].text, /E05.*\n.*内部核对/)
+  assert.doesNotMatch(notes[2].text, /Alex|F06|twin_cover/)
+  assert.doesNotMatch(notes[3].text, /Lee|E05|twin_cover/)
+  assert.match(issues[3]['Original path'], /twin_cover\.png/)
   assert.match(reminders(result, 'en')[0].text, /^Hi Sam,.*\n\n• B02/)
 })
 

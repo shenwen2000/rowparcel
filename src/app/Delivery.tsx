@@ -5,11 +5,16 @@ import {
   Download,
   FileSpreadsheet,
   FolderCheck,
+  FileInput,
   MessageSquareText,
   MoveRight,
   ShieldCheck,
 } from 'lucide-react'
-import { issuesCsv, manifestCsv, packDelivery, planDelivery, reminders } from '../io/delivery.ts'
+import { issuesCsv, manifestCsv, packDelivery, planDelivery } from '../io/delivery.ts'
+import { followUpGroups } from '../io/reports.ts'
+import { groupNeeds } from '../exchange/sheets.ts'
+import { ReplyButton } from './Exchange.tsx'
+import { practicePhoto } from './sample.ts'
 import { loader } from '../io/files.ts'
 import { excelReport } from '../io/workbook.ts'
 import { compare } from '../project.ts'
@@ -17,51 +22,108 @@ import { bytesLabel, download, filename } from './helpers.ts'
 import { CopyButton, Empty, Pager, SearchBox, useDesk } from './desk.tsx'
 
 export function Requests() {
-  const { project, result, lang, t, navigate } = useDesk()
+  const { project, result, lang, t, navigate, show, demo, fail } = useDesk()
   const [q, setQuery] = useState('')
   const [page, setPage] = useState(0)
-  const groups = useMemo(() => reminders(result, lang), [result, lang])
+  const groups = useMemo(() => followUpGroups(result, lang), [result, lang])
+  const needs = useMemo(() => groupNeeds(result), [result])
   const selected = groups.filter((g) => g.text.toLowerCase().includes(q.toLowerCase()))
   const current = Math.max(0, Math.min(page, Math.ceil(selected.length / 15) - 1))
   return (
     <div className="section">
-      {!!groups.length && (
-        <div className="tool-row">
-          <SearchBox
-            value={q}
-            onChange={(v) => {
-              setQuery(v)
-              setPage(0)
-            }}
-            placeholder={t('Search owners or requests', '搜索负责人或补件内容')}
-          />
-          <button
-            className="btn"
-            disabled={!selected.length}
-            onClick={() =>
-              download(
-                project.title + '-requests.txt',
-                selected.map((g) => g.text).join('\r\n\r\n'),
-                'text/plain;charset=utf-8',
-              )
-            }
-          >
-            <Download />
-            {t('Save messages', '保存文案')}
-          </button>
-        </div>
-      )}
+      <div className="tool-row requests-toolbar">
+        {!!groups.length && (
+          <>
+            <SearchBox
+              value={q}
+              onChange={(v) => {
+                setQuery(v)
+                setPage(0)
+              }}
+              placeholder={t('Search owners or requests', '搜索负责人或补件内容')}
+            />
+            <button
+              className="btn"
+              disabled={!selected.length}
+              onClick={() =>
+                download(
+                  project.title + '-requests.txt',
+                  selected.map((g) => g.text).join('\r\n\r\n'),
+                  'text/plain;charset=utf-8',
+                )
+              }
+            >
+              <Download />
+              {t('Save messages', '保存文案')}
+            </button>
+          </>
+        )}
+        <ReplyButton />
+      </div>
       <div className="request-grid">
-        {selected.slice(current * 15, current * 15 + 15).map(({ owner, text }, i) => (
-          <article className="request-card" key={i}>
-            <header>
-              <span className="initial">{Array.from(owner)[0]?.toUpperCase()}</span>
-              <h3>{owner}</h3>
-              <CopyButton value={text} />
-            </header>
-            <pre>{text}</pre>
-          </article>
-        ))}
+        {selected.slice(current * 15, current * 15 + 15).map(({ owner, rawOwner, text }) => {
+          const request = needs.get(rawOwner)
+          return (
+            <article className="request-card" key={rawOwner}>
+              <header>
+                <span className="initial">{Array.from(owner)[0]?.toUpperCase()}</span>
+                <h3>{owner}</h3>
+                <CopyButton value={text} />
+              </header>
+              <pre>{text}</pre>
+              <footer>
+                {request?.length ? (
+                  <>
+                    <span>
+                      {request.length}{' '}
+                      {t(request.length === 1 ? 'item to collect' : 'items to collect', '项待补交')}
+                    </span>
+                    <button
+                      className="btn small"
+                      onClick={() => show({ kind: 'sheet', needs: request })}
+                    >
+                      <FileInput />
+                      {t('Create form', '生成补件单')}
+                    </button>
+                  </>
+                ) : (
+                  <span>
+                    {t(
+                      'Resolve the versions in Checklist before requesting more files.',
+                      '请先在核对表里确认版本，无需催交新文件。',
+                    )}
+                  </span>
+                )}
+              </footer>
+              {demo &&
+                rawOwner === 'Mika' &&
+                request?.some((r) => r.entry.id === 'ST-105' && r.rule.id === 'cover') && (
+                  <details className="try-reply">
+                    <summary>
+                      {t('Try a reply with a sample photo', '用样例照片试一次补交')}
+                    </summary>
+                    <p>
+                      {t(
+                        'Create and open the form above. Add this clock photo, download the reply ZIP, then import it here.',
+                        '先生成并打开上方补件单，添加这张座钟照片。下载回传 ZIP，再回到这里导入。',
+                      )}
+                    </p>
+                    <button
+                      className="link"
+                      onClick={() =>
+                        practicePhoto()
+                          .then((blob) => download('Pebble.jpg', blob))
+                          .catch(fail)
+                      }
+                    >
+                      <Download />
+                      {t('Download practice photo', '下载练习照片')}
+                    </button>
+                  </details>
+                )}
+            </article>
+          )
+        })}
       </div>
       <Pager n={selected.length} page={current} setPage={setPage} size={15} />
       {!selected.length && (

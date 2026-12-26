@@ -20,6 +20,7 @@ import { guessColumns, parseDelimited, parseTable, toEntries } from '../io/table
 import { archiveLimit, mergeFiles, scan, tableLimit, unpack, type Source } from '../io/files.ts'
 import { takeSnapshot, updateDecisions } from '../project.ts'
 import { Modal, useDesk } from './desk.tsx'
+import { useReply } from './Exchange.tsx'
 import { bytesLabel, chosenFiles, download, droppedFiles, errorText, ruleInfo } from './helpers.ts'
 
 async function readSmall(file: Blob) {
@@ -143,6 +144,7 @@ export function ListImport({ replace }: { replace: boolean }) {
       const entries = checkEntries(toEntries(table, columns))
       const next = {
         title: title.trim() || t('My checklist', '我的清单'),
+        batchId: crypto.randomUUID(),
         recipe,
         entries,
         files: replace ? project.files : [],
@@ -375,15 +377,22 @@ export function ListImport({ replace }: { replace: boolean }) {
 
 export function AddFiles({ target, sources: initial }: { target?: Target; sources?: Source[] }) {
   const { t, project, result, show, change, fail, perform, rows, demo } = useDesk()
+  const openReply = useReply()
   const [sources, setSources] = useState<Source[]>(initial ?? [])
   const [mode, setMode] = useState<'merge' | 'replace'>('merge')
   const [extract, setExtract] = useState(false)
+  const [useAsArchive, setUseAsArchive] = useState(false)
   const [hover, setHover] = useState(false)
   const [loading, setLoading] = useState(false)
   const pickFiles = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
   const zip = useRef<HTMLInputElement>(null)
   const singleZip = sources.length === 1 && sources[0].path.toLowerCase().endsWith('.zip')
+  const looksLikeReply =
+    !target &&
+    singleZip &&
+    /(?:^|\/)RowParcel-.*-[a-f0-9]{8}-reply(?: ?\(\d+\))?\.zip$/i.test(sources[0].path)
+  const replyArchive = looksLikeReply && !useAsArchive
   const total = useMemo(() => sources.reduce((n, s) => n + s.blob.size, 0), [sources])
   const close = () => show(null)
   const drop = async (e: DragEvent) => {
@@ -392,6 +401,7 @@ export function AddFiles({ target, sources: initial }: { target?: Target; source
     setLoading(true)
     try {
       setSources(await droppedFiles(e.dataTransfer))
+      setUseAsArchive(false)
       setExtract(false)
     } catch (e) {
       fail(e)
@@ -402,16 +412,23 @@ export function AddFiles({ target, sources: initial }: { target?: Target; source
   const choose = (files: FileList | null, directory: boolean, zip = false) => {
     if (!files?.length) return
     setSources(chosenFiles(Array.from(files), directory))
+    setUseAsArchive(false)
     setExtract(zip)
   }
   const submit = () =>
     perform(t('Checking files', '正在核对文件'), async (options) => {
       if (singleZip && extract && sources[0].blob.size > archiveLimit)
         throw new Error('ZIP exceeds 256 MiB.')
-      const incoming = await scan(
-        singleZip && extract ? await unpack(sources[0].blob) : sources,
-        options,
-      )
+      const expanded = singleZip && extract ? await unpack(sources[0].blob) : sources
+      if (singleZip && extract && expanded.some((f) => f.path === 'rowparcel-return.json')) {
+        throw new Error(
+          t(
+            'This is a reply. Use “Import reply ZIP” under Follow-ups to keep the assignments.',
+            '这是回传包。请打开「补件文案」并选择「导入回传 ZIP」以保留文件归属。',
+          ),
+        )
+      }
+      const incoming = await scan(expanded, options)
       if (!incoming.length)
         throw new Error(
           t('No visible files. Select a non-empty folder.', '没有可读取的文件，请选择非空文件夹。'),
@@ -448,9 +465,17 @@ export function AddFiles({ target, sources: initial }: { target?: Target; source
           <button className="btn" onClick={close}>
             {t('Cancel', '取消')}
           </button>
-          <button className="btn primary" onClick={submit} disabled={!sources.length || loading}>
+          <button
+            className="btn primary"
+            onClick={replyArchive ? () => openReply(sources[0].blob) : submit}
+            disabled={!sources.length || loading}
+          >
             <Check />
-            {target ? t('Assign here', '归到这里') : t('Check files', '开始核对')}
+            {replyArchive
+              ? t('Review reply', '核对回传包')
+              : target
+                ? t('Assign here', '归到这里')
+                : t('Check files', '开始核对')}
           </button>
         </>
       }
@@ -572,13 +597,23 @@ export function AddFiles({ target, sources: initial }: { target?: Target; source
           </div>
         </>
       )}
-      {singleZip && (
+      {looksLikeReply && (
+        <label className="check-label">
+          <input
+            type="checkbox"
+            checked={replyArchive}
+            onChange={(e) => setUseAsArchive(!e.target.checked)}
+          />
+          {t('Review as a RowParcel reply', '按齐件回传包核对')}
+        </label>
+      )}
+      {singleZip && !replyArchive && (
         <label className="check-label">
           <input type="checkbox" checked={extract} onChange={(e) => setExtract(e.target.checked)} />
           {t('Read files inside the ZIP (up to 256 MiB)', '读取 ZIP 内的文件（最多 256 MiB）')}
         </label>
       )}
-      {!target && project.files.length > 0 && (
+      {!target && !replyArchive && project.files.length > 0 && (
         <div className="mode-options">
           <button aria-pressed={mode === 'merge'} onClick={() => setMode('merge')}>
             <Plus />

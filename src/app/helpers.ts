@@ -69,7 +69,8 @@ export function errorText(e: unknown, lang: Language) {
     if (text.includes('Duplicate ID')) return '编号重复，每行必须有唯一编号。' + text
     if (text.includes('missing an ID')) return '编号不能为空。' + text
     if (text.includes('Invalid relative')) return '请检查文件路径。' + text
-    if (text.includes('128 MiB')) return '完整备份超过 128 MiB，请保存不含文件的项目。'
+    if (text.includes('Backup exceeds 128 MiB'))
+      return '完整备份超过 128 MiB，请保存不含文件的项目。'
     if (text.includes('256 MiB')) return 'ZIP 压缩包不能超过 256 MiB。'
     if (text.includes('expected') || text.includes('Expected a RowParcel'))
       return '请检查导入文件的格式。' + text

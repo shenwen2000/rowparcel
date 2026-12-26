@@ -54,6 +54,38 @@ export async function cliBuild() {
   await writeFile(resolve(root, 'dist/rowparcel.mjs'), outputFiles[0].contents, { mode: 0o755 })
 }
 
+async function supplierTemplate() {
+  const built = await build({
+    ...settings,
+    entryPoints: ['src/return-page/index.ts'],
+    outfile: 'dist/reply.js',
+    platform: 'browser',
+    format: 'iife',
+    minify: true,
+    target: ['chrome110', 'firefox118', 'safari17'],
+  })
+  const asset = (ext) => built.outputFiles.find((f) => f.path.endsWith(ext)).text
+  const js = asset('.js').replaceAll('\r\n', '\n')
+  const hash = createHash('sha256').update(js).digest('base64')
+  const notices = (await licenses(['fflate'])).replace(/<\/script/gi, '<\\/script')
+  const icon = encodeURIComponent(await file('src/app/mark.svg'))
+  return `<!doctype html>
+<html lang="%%LANG%%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>RowParcel · File request · 补件单</title>
+<link rel="icon" href="data:image/svg+xml,${icon}">
+<style>${asset('.css')}</style>
+</head>
+<body><div id="root"></div><noscript>Open in a browser with JavaScript enabled. 请用支持 JavaScript 的浏览器打开。</noscript>
+<script type="text/plain" id="notices">${notices}</script>
+<script type="application/json" id="request">%%REQUEST%%</script>
+<script>${js}</script></body></html>\n`
+}
+
 export async function webBuild() {
   const built = await build({
     ...settings,
@@ -64,7 +96,10 @@ export async function webBuild() {
     format: 'iife',
     minify: true,
     target: ['chrome110', 'firefox118', 'safari17'],
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __REQUEST_TEMPLATE__: JSON.stringify(await supplierTemplate()),
+    },
   })
   const asset = (ext) => built.outputFiles.find((f) => f.path.endsWith(ext)).text
   const js = asset('.js').replaceAll('\r\n', '\n')

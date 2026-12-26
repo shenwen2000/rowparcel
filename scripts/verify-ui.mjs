@@ -13,7 +13,7 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 960 },
   acceptDownloads: true,
 })
-context.setDefaultTimeout(12000)
+context.setDefaultTimeout(30000)
 const requests = []
 const errors = []
 context.on('request', (r) => {

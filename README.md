@@ -19,6 +19,14 @@ Click **New project** to use your own data. The sample project is disposable. Th
 
 Prefer everything together? The [portable kit](https://github.com/shenwen2000/rowparcel/releases/latest) includes the app, CLI, bilingual instructions, example lists and ten ready-to-use rule files.
 
+## Collect a missing file without a shared drive
+
+In the untouched sample, open **Follow-ups → Mika**. Expand **Try a reply with a sample photo** and download the practice image. Choose **Create form → Download form** and keep your original tab open.
+
+Open the downloaded form as the supplier. Attach the practice photo to the clock and download the ZIP. Back in RowParcel, select **Import reply ZIP → Add selected**. The photo is filed under ST-105 and the undersized original moves to Ignored. You can undo the whole import.
+
+Each offline form contains one recipient’s selected rows and requirements. Save your project before closing so you can accept replies later. [How to collect files, handle duplicates and resume a batch](docs/requests.md).
+
 ## Where it helps
 
 | Built-in template | Example input | What it checks |
@@ -45,7 +53,8 @@ Start with the [catalog CSV](examples/studio.csv) or [student list](examples/cou
 | Delivery ZIP | Only original bytes from complete rows, with organized paths | Recipient of the deliverables |
 | Excel report | Four filterable sheets for the checklist, issues, manifest and messages. IDs are text | Internal reviewer |
 | Issues and manifest CSVs | Missing items, reasons and source-to-output mapping | Operations team |
-| Follow-ups | Editable messages to copy, grouped by owner. Nothing is sent automatically | One owner at a time |
+| Follow-ups | Messages to copy and individual HTML forms for collecting replacements. You send them yourself | One owner at a time |
+| Reply ZIP | Submitted files and a manifest for review and assignment in the original batch | Return to the reviewer |
 | Project JSON | List, rules, relative paths, content references, row status and decisions | You, with the source folder |
 | Full backup ZIP | Project plus **every** imported file, including ignored and unmatched ones | Private storage |
 

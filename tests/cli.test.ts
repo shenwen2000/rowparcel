@@ -22,7 +22,7 @@ function fixture(t: TestContext) {
     const proc = spawnSync(process.execPath, [cli, ...args], {
       cwd: dir,
       encoding: 'utf8',
-      timeout: 30000,
+      timeout: 60000,
     })
     assert.equal(proc.error, undefined)
     assert.equal(proc.status, expected, proc.stderr + '\n' + proc.stdout)

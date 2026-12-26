@@ -2,16 +2,23 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { zipSync, unzipSync, strToU8 } from 'fflate'
 import { templateNames, template } from '../src/templates.ts'
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const name = 'RowParcel-' + version + '.zip'
+assert.equal(
+  execFileSync(process.execPath, ['dist/rowparcel.mjs', '--version'], { encoding: 'utf8' }).trim(),
+  version,
+)
 const files = Object.create(null)
 const read = (path) => readFile(path)
 for (const path of ['RowParcel.html', 'rowparcel.mjs']) files[path] = await read('dist/' + path)
 for (const path of [
   'LICENSE',
+  'CHANGELOG.md',
+  'docs/requests.md',
   'START-HERE.md',
   'examples/studio.csv',
   'examples/course.csv',
