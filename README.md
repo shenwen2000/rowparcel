@@ -17,6 +17,8 @@ A supplier sends 600 photos, 180 spec sheets and three different versions of the
 
 Click **New project** to use your own data. The sample project is disposable. The app does not automatically save a copy of your work.
 
+Prefer everything together? The [portable kit](https://github.com/shenwen2000/rowparcel/releases/latest) includes the app, CLI, bilingual instructions, example lists and ten ready-to-use rule files.
+
 ## Where it helps
 
 | Built-in template | Example input | What it checks |

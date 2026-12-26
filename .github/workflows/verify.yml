@@ -30,6 +30,7 @@ jobs:
           fi
       - run: npm run verify
       - run: npm run bench
+      - run: node scripts/package.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: RowParcel
@@ -37,5 +38,6 @@ jobs:
             dist/RowParcel.html
             dist/rowparcel.mjs
             dist/SHA256SUMS
+            dist/RowParcel-*.zip
           if-no-files-found: error
           retention-days: 7

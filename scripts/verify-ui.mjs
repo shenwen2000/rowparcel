@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, mkdir, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readFile, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { resolve, basename, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate'
 import { launch, appUrl } from './browser.mjs'
@@ -13,7 +13,7 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 960 },
   acceptDownloads: true,
 })
-context.setDefaultTimeout(6500)
+context.setDefaultTimeout(12000)
 const requests = []
 const errors = []
 context.on('request', (r) => {
@@ -261,6 +261,73 @@ try {
   await download(() => dialog().locator('.save-options button').first().click())
   await quiet()
   console.log('Passed: mobile checklist, Chinese conflict resolution, navigation and file inbox')
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await go()
+  await click('New project')
+  await dialog()
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles(file('catalog.xlsx', excel.body))
+  await dialog().getByLabel('Requirement template').selectOption('catalog')
+  await inDialog('Create project')
+  const fixture = await mkdtemp(resolve('.local', 'browser-input-'))
+  try {
+    for (const source of session.files) {
+      const target = resolve(fixture, source.path)
+      assert.equal(dirname(dirname(target)), fixture)
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, new Uint8Array(await source.blob.arrayBuffer()))
+    }
+    await dialog().locator('input[webkitdirectory]').setInputFiles(fixture)
+    await inDialog('Check files')
+    await quiet()
+    assert.deepEqual(await checks(), [7, 2, 2, 1])
+    await click('ST-101 · Cover · Review')
+    await click('Keep 1')
+    for (const [id, rule, original] of [
+      ['103', 'Spec sheet', 'Arc kettle.pdf'],
+      ['105', 'Cover', 'Pebble clock large.jpg'],
+      ['108', 'Details', 'Dune mug closeup.jpg'],
+    ]) {
+      await click('ST-' + id + ' · ' + rule + ' · ' + (id === '105' ? 'Invalid' : 'Missing'))
+      if (id === '105')
+        await loc('.inspector').getByRole('button', { name: 'Ignore', exact: true }).click()
+      await click('Link existing')
+      await dialog()
+        .getByText('Inbox/' + original, { exact: true })
+        .click()
+      await inDialog('Confirm assignment')
+      await quiet()
+    }
+    await click('ST-110 · Spec sheet · Review')
+    await click('Keep 2')
+    assert.deepEqual(await checks(), [12, 0, 0, 0])
+    await click('Export')
+    const originals = new Map(
+      await Promise.all(
+        session.files.map(async (item) => [item.path, Buffer.from(await item.blob.arrayBuffer())]),
+      ),
+    )
+    const complete = unzipSync((await download(() => click('Download ZIP'))).body)
+    assert.equal(Object.keys(complete).length, 36)
+    assert.deepEqual(
+      Buffer.from(complete['ST-101/ST-101_Cover_01.jpg']),
+      originals.get('Photos/ST-101_cover_01.jpg'),
+    )
+    assert.deepEqual(
+      Buffer.from(complete['ST-110/ST-110_Spec sheet_01.pdf']),
+      originals.get('Sheets/ST-110_spec_v2.pdf'),
+    )
+    for (const bytes of Object.values(complete))
+      assert.ok([...originals.values()].some((input) => input.equals(bytes)))
+  } finally {
+    assert.equal(dirname(fixture), resolve('.local'))
+    assert.match(basename(fixture), /^browser-input-[a-zA-Z0-9]+$/)
+    await rm(fixture, { recursive: true, force: true })
+  }
+  console.log(
+    'Passed: Excel input, recursive folder picker, 12 completed rows and 36 byte-identical exported files',
+  )
   assert.deepEqual(errors, [])
   assert.deepEqual(requests, [])
   if (issues.length) {

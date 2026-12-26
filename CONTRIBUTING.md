@@ -25,6 +25,10 @@ npm run bench
 
 Use `node scripts/preview.mjs` after a build to inspect the responsive layout. Screenshots and temporary test outputs go in the ignored `.local` directory. Only use the synthetic sample for published screenshots.
 
+## Prepare a release
+
+Run `npm run verify` from a clean checkout and then `node scripts/package.mjs`. To build and package in one command, use `npm run package`. The packaging script includes an explicit list of files, adds the five templates in both languages, reads the archive back and compares every entry. The four release assets are the HTML, CLI, portable ZIP and SHA256SUMS under `dist`.
+
 ## Code map
 
 | Location | Responsibility |
